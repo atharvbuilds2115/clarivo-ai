@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="clarivo" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#2864d7"/>
+      <stop offset="1" stop-color="#35c6be"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="18" fill="#101f3b"/>
+  <path d="M43 20a19 19 0 1 0 0 24l-7-6a10 10 0 1 1 0-12z" fill="url(#clarivo)"/>
+  <circle cx="47" cy="18" r="4" fill="#35c6be"/>
+</svg>
