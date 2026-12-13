@@ -17,7 +17,7 @@ import './Auth.css'
 import { auth, firebaseConfigured } from './firebase'
 import ProjectBriefDocument from './ProjectBriefDocument.jsx'
 
-const API = import.meta.env.VITE_API_BASE_URL || '/api'
+const API = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '')
 const API_CONNECTION_ERROR = 'Can’t reach the Clarivo API. Check the service status and try again.'
 const COPYRIGHT_YEAR = new Date().getFullYear()
 

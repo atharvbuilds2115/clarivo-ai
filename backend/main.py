@@ -6,6 +6,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from typing import Optional
+from urllib.parse import urlsplit
 
 import httpx2
 import firebase_admin
@@ -405,23 +406,43 @@ def project_json(project: Project):
 
 app = FastAPI(title="Clarivo AI API")
 cors_origins_setting = os.getenv("CORS_ORIGINS")
-if ENVIRONMENT.lower() == "production" and not cors_origins_setting:
-    raise RuntimeError("Set CORS_ORIGINS to the deployed frontend origin in production.")
-cors_origins = [
-    origin.strip()
-    for origin in (
-        cors_origins_setting or "http://localhost:5173,http://127.0.0.1:5173"
-    ).split(",")
-    if origin.strip()
-]
-if ENVIRONMENT.lower() == "production" and not cors_origins:
-    raise RuntimeError("CORS_ORIGINS must contain at least one frontend origin.")
+
+
+def parse_cors_origins(setting: Optional[str], environment: str) -> list[str]:
+    if environment.lower() == "production" and not setting:
+        raise RuntimeError("Set CORS_ORIGINS to the deployed frontend origin in production.")
+
+    origins = [
+        origin.strip()
+        for origin in (setting or "http://localhost:5173,http://127.0.0.1:5173").split(",")
+        if origin.strip()
+    ]
+    if any("*" in origin for origin in origins):
+        raise RuntimeError("CORS_ORIGINS must list exact origins; wildcard origins are not allowed with credentials.")
+    if environment.lower() == "production" and not origins:
+        raise RuntimeError("CORS_ORIGINS must contain at least one frontend origin.")
+    if environment.lower() == "production":
+        for origin in origins:
+            parsed_origin = urlsplit(origin)
+            if (
+                parsed_origin.scheme != "https"
+                or not parsed_origin.netloc
+                or parsed_origin.path not in ("", "/")
+                or parsed_origin.query
+                or parsed_origin.fragment
+                or parsed_origin.hostname in ("localhost", "127.0.0.1", "::1")
+            ):
+                raise RuntimeError("Production CORS_ORIGINS must contain exact, non-local HTTPS origins.")
+    return origins
+
+
+cors_origins = parse_cors_origins(cors_origins_setting, ENVIRONMENT)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 

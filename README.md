@@ -44,7 +44,7 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:5173`. Vite proxies local `/api` requests to `http://127.0.0.1:8000`. Configure `VITE_API_PROXY_TARGET` if the local backend uses another address.
+Open `http://localhost:5173`. `VITE_API_BASE_URL=/api` sends API requests through Vite's local proxy to `http://127.0.0.1:8000`. Configure `VITE_API_PROXY_TARGET` in `frontend/.env` if the local backend uses another address.
 
 ## Environment variables
 
@@ -58,7 +58,7 @@ Copy the root `.env.example` to `.env` for local backend configuration. Copy `fr
 | `JWT_SECRET` | Strong, private signing secret. Required in production. |
 | `JWT_ALGORITHM` | JWT algorithm; defaults to `HS256`. |
 | `DATABASE_URL` | SQLAlchemy URL. Local default is `sqlite:///./clarivo.db`. |
-| `CORS_ORIGINS` | Comma-separated, exact frontend origins allowed to call the API. |
+| `CORS_ORIGINS` | Comma-separated, exact frontend origins allowed to call the API. Production requires this setting; wildcard origins are rejected when credentials are enabled. |
 | `DEMO_ACCOUNTS_ENABLED` | Keep `false` in production. |
 | `LLM_PROVIDER` | Use `gemini`. |
 | `LLM_API_KEY` | Gemini API key; backend only. |
@@ -73,13 +73,13 @@ Use either `FIREBASE_ADMIN_CREDENTIALS_JSON` or `FIREBASE_SERVICE_ACCOUNT_PATH`,
 
 | Variable | Purpose |
 |---|---|
-| `VITE_API_BASE_URL` | API base URL ending in `/api`. Use `/api` for local Vite proxying and the full Render URL in production. |
+| `VITE_API_BASE_URL` | API base URL ending in `/api`. Use `/api` for local Vite proxying; production builds require the full HTTPS Render URL. |
 | `VITE_FIREBASE_API_KEY` | Firebase web-app configuration. |
 | `VITE_FIREBASE_AUTH_DOMAIN` | Firebase web-app configuration. |
 | `VITE_FIREBASE_PROJECT_ID` | Firebase web-app configuration; must match the backend project. |
 | `VITE_FIREBASE_APP_ID` | Firebase web-app configuration. |
 
-Firebase web configuration is public client configuration. Never put Gemini keys or Firebase Admin credentials in frontend variables (including any `VITE_` variable).
+Firebase web configuration is public client configuration. Production builds require these four Firebase variables. Never put Gemini keys or Firebase Admin credentials in frontend variables (including any `VITE_` variable).
 
 ## Deploy the backend to Render
 
@@ -94,7 +94,7 @@ The repository includes [`render.yaml`](./render.yaml). Create a Render Blueprin
 
 Set the Blueprint's prompted environment variables in Render:
 
-- `CORS_ORIGINS`: the exact production Vercel origin, such as `https://<your-vercel-domain>`. Add any other required origins as comma-separated exact origins; do not use `*`.
+- `CORS_ORIGINS`: the exact production Vercel origin, such as `https://<your-vercel-domain>`. Add any other required origins as comma-separated exact origins; do not use `*` or wildcard subdomains.
 - `LLM_API_KEY`: your Gemini key.
 - `FIREBASE_PROJECT_ID`: your Firebase project ID.
 - `FIREBASE_ADMIN_CREDENTIALS_JSON`: the service-account JSON content, stored only in Render's secret environment configuration.
@@ -117,7 +117,7 @@ The application creates missing tables on startup but does not include a databas
    - `VITE_FIREBASE_AUTH_DOMAIN`
    - `VITE_FIREBASE_PROJECT_ID`
    - `VITE_FIREBASE_APP_ID`
-4. Add the deployed Vercel domain(s) to Firebase Authentication's **Authorized domains** list. Enable Email/Password and Google sign-in in Firebase Console.
+4. Add each deployed Vercel domain to Firebase Authentication's **Authorized domains** list. Enable Email/Password and Google sign-in in Firebase Console. The backend verifies Firebase ID tokens with the Firebase Admin SDK; the browser sends its ID token as a bearer token on backend requests.
 5. Set the same Vercel origin in Render's `CORS_ORIGINS`, then redeploy the backend if needed.
 
 [`frontend/vercel.json`](./frontend/vercel.json) provides an SPA rewrite for client-side routes. There is no backend secret in the Vercel configuration.

@@ -109,6 +109,30 @@ def test_health(client):
     assert "status" in response.json()
 
 
+def test_production_cors_requires_exact_origins():
+    import main
+
+    cors_options = next(
+        middleware.kwargs for middleware in main.app.user_middleware
+        if middleware.cls is main.CORSMiddleware
+    )
+    assert cors_options["allow_credentials"] is True
+    assert all(
+        "*" not in value
+        for key in ("allow_origins", "allow_methods", "allow_headers")
+        for value in cors_options[key]
+    )
+    assert main.parse_cors_origins("https://clarivo.vercel.app", "production") == [
+        "https://clarivo.vercel.app"
+    ]
+    with pytest.raises(RuntimeError, match="wildcard"):
+        main.parse_cors_origins("https://*.vercel.app", "production")
+    with pytest.raises(RuntimeError, match="CORS_ORIGINS"):
+        main.parse_cors_origins(None, "production")
+    with pytest.raises(RuntimeError, match="HTTPS origins"):
+        main.parse_cors_origins("http://localhost:5173", "production")
+
+
 def test_demo_logins(client):
     credentials = [
         ("user@clarivo.demo", "User@123", "user"),
